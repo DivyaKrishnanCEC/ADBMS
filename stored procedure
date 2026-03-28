@@ -1,0 +1,168 @@
+use db6;
+Reading table information for completion of table and column names
+You can turn off this feature to get a quicker startup with -A
+
+Database changed
+mysql> show tables;
++-----------------+
+| Tables_in_db6   |
++-----------------+
+| Accounts        |
+| Bill            |
+| ElectricityBill |
+| Emp_history     |
+| Employee        |
+| EmployeeSalary  |
+| customer        |
++-----------------+
+7 rows in set (0.01 sec)
+
+mysql> DELIMITER //
+mysql> 
+mysql> CREATE TRIGGER MoveDeletedEmployeeToHistory
+    -> AFTER DELETE ON Employee
+    -> FOR EACH ROW
+    -> BEGIN
+    ->    
+    ->     INSERT IGNORE INTO Emp_history (employee_id, name, department, salary, date_of_deletion)
+    ->     VALUES (OLD.emp_id, OLD.emp_name, OLD.department, OLD.salary, NOW()); 
+    -> END //
+ERROR 1054 (42S22): Unknown column 'emp_name' in 'OLD'
+mysql> 
+mysql> DELIMITER //
+mysql> 
+mysql> CREATE TRIGGER MoveDeletedEmployeeToHistory
+    -> AFTER DELETE ON Employee
+    -> FOR EACH ROW
+    -> BEGIN
+    ->     INSERT IGNORE INTO Emp_history (employee_id, name, department, salary, date_of_deletion)
+    ->     VALUES (OLD.employee_id, OLD.name, OLD.department, OLD.salary, NOW()); 
+    -> END //
+ERROR 1054 (42S22): Unknown column 'employee_id' in 'OLD'
+mysql> 
+mysql> DESCRIBE Employee;
+    -> //
++------------+---------------+------+-----+---------+----------------+
+| Field      | Type          | Null | Key | Default | Extra          |
++------------+---------------+------+-----+---------+----------------+
+| emp_id     | int           | NO   | PRI | NULL    | auto_increment |
+| name       | varchar(100)  | YES  |     | NULL    |                |
+| department | varchar(50)   | YES  |     | NULL    |                |
+| salary     | decimal(10,2) | YES  |     | NULL    |                |
++------------+---------------+------+-----+---------+----------------+
+4 rows in set (0.00 sec)
+
+mysql> DELIMITER //
+mysql> 
+mysql> CREATE TRIGGER MoveDeletedEmployeeToHistory
+    -> AFTER DELETE ON Employee
+    -> FOR EACH ROW
+    -> BEGIN
+    ->     INSERT IGNORE INTO Emp_history (employee_id, name, department, salary, date_of_deletion)
+    ->     VALUES (OLD.emp_id, OLD.name, OLD.department, OLD.salary, NOW());
+    -> END //
+Query OK, 0 rows affected (0.14 sec)
+
+mysql> 
+mysql> DELIMITER ;
+mysql> DELETE FROM Employee WHERE emp_id = 2;
+Query OK, 1 row affected (0.12 sec)
+
+mysql> SELECT * FROM Emp_history;
++-------------+------+------------+---------+---------------------+
+| employee_id | name | department | salary  | date_of_deletion    |
++-------------+------+------------+---------+---------------------+
+|           2 | Bob  | IT         | 6000.00 | 2026-03-28 12:05:05 |
++-------------+------+------------+---------+---------------------+
+1 row in set (0.00 sec)
+
+mysql> CREATE TABLE emp_details (emp_id INT PRIMARY KEY AUTO_INCREMENT, first_name VARCHAR(50), last_name VARCHAR(50), job_id VARCHAR(10), salary DECIMAL(10,2));
+Query OK, 0 rows affected (0.59 sec)
+
+mysql> DELIMITER //
+mysql> 
+mysql> CREATE TRIGGER BeforeInsertEmpDetails
+    -> BEFORE INSERT ON emp_details
+    -> FOR EACH ROW
+    -> BEGIN
+    ->   
+    ->     SET NEW.first_name = TRIM(NEW.first_name);
+    ->     SET NEW.last_name = TRIM(NEW.last_name);
+    ->     
+    ->   
+    ->     SET NEW.job_id = UPPER(NEW.job_id);
+    -> END //
+Query OK, 0 rows affected (0.11 sec)
+
+mysql> 
+mysql> DELIMITER ;
+mysql> INSERT INTO emp_details (FIRST_NAME, LAST_NAME, JOB_ID) 
+    ->      VALUES ('Michael ', 'Smith ', 'analyst');
+Query OK, 1 row affected (0.07 sec)
+
+mysql> SELECT * FROM emp_details;
++--------+------------+-----------+---------+--------+
+| emp_id | first_name | last_name | job_id  | salary |
++--------+------------+-----------+---------+--------+
+|      1 | Michael    | Smith     | ANALYST |   NULL |
++--------+------------+-----------+---------+--------+
+1 row in set (0.00 sec)
+
+mysql> CREATE TABLE student_marks (student_id INT PRIMARY KEY,name VARCHAR(50),sub1 INT,sub2 INT,sub3 INT,sub4 INT,sub5 INT,total INT,per_marks DECIMAL(5,2),grade VARCHAR(20));
+Query OK, 0 rows affected (0.47 sec)
+
+mysql> INSERT INTO student_marks (student_id, name, sub1, sub2, sub3, sub4, sub5)
+    -> VALUES
+    ->     (1, 'John', 0, 0, 0, 0, 0),
+    ->     (2, 'Alice', 70, 80, 65, 75, 85),
+    ->     (3, 'Bob', 60, 65, 70, 55, 80),
+    ->     (4, 'Emma', 90, 85, 95, 88, 92);
+Query OK, 4 rows affected (0.09 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+mysql> DELIMITER //
+mysql> 
+mysql> CREATE TRIGGER CalculateStudentDetails
+    -> BEFORE UPDATE ON student_marks
+    -> FOR EACH ROW
+    -> BEGIN
+    ->   
+    ->     SET NEW.total = NEW.sub1 + NEW.sub2 + NEW.sub3 + NEW.sub4 + NEW.sub5; 
+    ->     SET NEW.per_marks = NEW.total / 5;
+    ->     
+    ->  
+    ->     IF NEW.per_marks >= 90 THEN
+    ->         SET NEW.grade = 'EXCELLENT';
+    ->     ELSEIF NEW.per_marks >= 75 THEN
+    ->         SET NEW.grade = 'VERY GOOD';
+    ->     ELSEIF NEW.per_marks >= 60 THEN
+    ->         SET NEW.grade = 'GOOD';
+    ->     ELSEIF NEW.per_marks >= 40 THEN
+    ->         SET NEW.grade = 'AVERAGE';
+    ->     ELSE
+    ->         SET NEW.grade = 'NOT PROMOTED';
+    ->     END IF;
+    -> END //
+Query OK, 0 rows affected (0.20 sec)
+
+mysql> 
+mysql> DELIMITER ;
+mysql> UPDATE student_marks
+    ->     SET sub1 = 80, sub2 = 85, sub3 = 90, sub4 = 75, sub5 = 85
+    ->      WHERE student_id = 1;
+Query OK, 1 row affected (0.07 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+mysql> SELECT * FROM student_marks;
++------------+-------+------+------+------+------+------+-------+-----------+-----------+
+| student_id | name  | sub1 | sub2 | sub3 | sub4 | sub5 | total | per_marks | grade     |
++------------+-------+------+------+------+------+------+-------+-----------+-----------+
+|          1 | John  |   80 |   85 |   90 |   75 |   85 |   415 |     83.00 | VERY GOOD |
+|          2 | Alice |   70 |   80 |   65 |   75 |   85 |  NULL |      NULL | NULL      |
+|          3 | Bob   |   60 |   65 |   70 |   55 |   80 |  NULL |      NULL | NULL      |
+|          4 | Emma  |   90 |   85 |   95 |   88 |   92 |  NULL |      NULL | NULL      |
++------------+-------+------+------+------+------+------+-------+-----------+-----------+
+4 rows in set (0.00 sec)
+
+mysql> 
+
